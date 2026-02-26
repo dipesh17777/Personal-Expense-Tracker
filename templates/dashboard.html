@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h1>Dashboard</h1>
+        <p>Welcome back, {{ current_user.username }}!</p>
+    </div>
+    
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+        <div class="card income-card">
+            <div class="card-header">
+                <h3>Total Income</h3>
+                <span class="card-icon">💰</span>
+            </div>
+            <div class="card-body">
+                <h2>${{ "%.2f"|format(total_income) }}</h2>
+            </div>
+        </div>
+        
+        <div class="card expense-card">
+            <div class="card-header">
+                <h3>Total Expenses</h3>
+                <span class="card-icon">💸</span>
+            </div>
+            <div class="card-body">
+                <h2>${{ "%.2f"|format(total_expenses) }}</h2>
+            </div>
+        </div>
+        
+        <div class="card balance-card">
+            <div class="card-header">
+                <h3>Current Balance</h3>
+                <span class="card-icon">📊</span>
+            </div>
+            <div class="card-body">
+                <h2 class="{% if balance >= 0 %}positive{% else %}negative{% endif %}">
+                    ${{ "%.2f"|format(balance) }}
+                </h2>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts and Recent Transactions -->
+    <div class="dashboard-content">
+        <div class="chart-section">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Expenses by Category</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="expenseChart"></canvas>
+                    {% if not category_expenses %}
+                        <div class="no-data">
+                            <p>No expense data available. Add some transactions to see the chart.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="recent-transactions">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Recent Transactions</h3>
+                    <a href="{{ url_for('transactions') }}" class="btn btn-small">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_transactions %}
+                        <div class="transactions-list">
+                            {% for transaction in recent_transactions %}
+                                <div class="transaction-item">
+                                    <div class="transaction-info">
+                                        <div class="transaction-category">{{ transaction.category }}</div>
+                                        <div class="transaction-description">{{ transaction.description or 'No description' }}</div>
+                                        <div class="transaction-date">{{ transaction.date.strftime('%Y-%m-%d') }}</div>
+                                    </div>
+                                    <div class="transaction-amount {{ transaction.type }}">
+                                        {% if transaction.type == 'income' %}+{% else %}-{% endif %}
+                                        ${{ "%.2f"|format(transaction.amount) }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-data">
+                            <p>No transactions yet. <a href="{{ url_for('add_transaction') }}">Add your first transaction</a></p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Chart.js configuration
+document.addEventListener('DOMContentLoaded', function() {
+    {% if category_expenses %}
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        const expenseChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: {{ category_expenses|map(attribute='0')|list|tojson }},
+                datasets: [{
+                    data: {{ category_expenses|map(attribute='1')|list|tojson }},
+                    backgroundColor: [
+                        '#FF6384',
+                        '#36A2EB',
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF',
+                        '#FF9F40',
+                        '#FF6384',
+                        '#C9CBCF',
+                        '#4BC0C0',
+                        '#FF6384'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    }
+                }
+            }
+        });
+    {% endif %}
+});
+</script>
+{% endblock %}
